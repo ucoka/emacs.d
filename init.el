@@ -1381,6 +1381,8 @@ Activate on all buffers." t)
    (with-eval-after-load 'git-commit
      (define-key git-commit-mode-map (kbd "C-c m") #'copilot-chat-insert-commit-message))
    (add-hook 'git-commit-setup-hook 'copilot-chat-insert-commit-message)
+   (magit-add-section-hook 'magit-status-sections-hook
+                           'magit-insert-worktrees nil t)
    (if (featurep 'w32) ; NTEmacs
        (progn
          (setq magit-refresh-status-buffer nil)
