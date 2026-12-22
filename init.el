@@ -1366,28 +1366,41 @@ Activate on all buffers." t)
   :ensure t
   :hook (rust-mode . cargo-minor-mode))
 
+(defun my/copilot-regenerate-commit-message ()
+  "Clear the commit message body and regenerate it with Copilot."
+  (interactive)
+  (let ((cc (or comment-start "#")))
+    (goto-char (point-min))
+    (delete-region (point-min)
+                   (if (re-search-forward (concat "^" (regexp-quote cc)) nil t)
+                       (line-beginning-position)
+                     (point-max))))
+  (goto-char (point-min))
+  (copilot-chat-insert-commit-message))
+
 (use-package magit
   :ensure t
   :config
-   (define-key global-map "\M-o" 'magit)
-   (define-key magit-mode-map (kbd "q") (lambda() (interactive) (magit-mode-bury-buffer t)))
-   (defun mu-magit-kill-buffers ()
-     "Restore window configuration and kill all Magit buffers."
-     (interactive)
-     (let ((buffers (magit-mode-get-buffers)))
-       (magit-restore-window-configuration)
-       (mapc #'kill-buffer buffers)))
-   (bind-key "q" #'mu-magit-kill-buffers magit-status-mode-map)
-   (with-eval-after-load 'git-commit
-     (define-key git-commit-mode-map (kbd "C-c m") #'copilot-chat-insert-commit-message))
-   (add-hook 'git-commit-setup-hook 'copilot-chat-insert-commit-message)
-   (magit-add-section-hook 'magit-status-sections-hook
-                           'magit-insert-worktrees nil t)
-   (if (featurep 'w32) ; NTEmacs
-       (progn
-         (setq magit-refresh-status-buffer nil)
-         ))
-   )
+  (define-key global-map "\M-o" 'magit)
+  (define-key magit-mode-map (kbd "q")
+              (lambda () (interactive) (magit-mode-bury-buffer t)))
+  (defun mu-magit-kill-buffers ()
+    "Restore window configuration and kill all Magit buffers."
+    (interactive)
+    (let ((buffers (magit-mode-get-buffers)))
+      (magit-restore-window-configuration)
+      (mapc #'kill-buffer buffers)))
+  (bind-key "q" #'mu-magit-kill-buffers magit-status-mode-map)
+  (with-eval-after-load 'git-commit
+    ;; C-c m : re-make (remove original message and re-generate)
+    (define-key git-commit-mode-map (kbd "C-c m") #'my/copilot-regenerate-commit-message)
+    ;; C-c M : insert instantly (original behavior)
+    (define-key git-commit-mode-map (kbd "C-c M") #'copilot-chat-insert-commit-message))
+;  (add-hook 'git-commit-setup-hook 'copilot-chat-insert-commit-message)
+  (magit-add-section-hook 'magit-status-sections-hook
+                          'magit-insert-worktrees nil t)
+  (if (featurep 'w32) ; NTEmacs
+      (setq magit-refresh-status-buffer nil)))
 
 (use-package forge
   :ensure t
