@@ -1369,6 +1369,8 @@ Activate on all buffers." t)
 (defun my/copilot-regenerate-commit-message ()
   "Clear the commit message body and regenerate it with Copilot."
   (interactive)
+  (when (fboundp 'copilot-chat-stop) (ignore-errors (copilot-chat-stop)))
+  (widen)
   (let ((cc (or comment-start "#")))
     (goto-char (point-min))
     (delete-region (point-min)
@@ -1376,6 +1378,9 @@ Activate on all buffers." t)
                        (line-beginning-position)
                      (point-max))))
   (goto-char (point-min))
+  (insert "\n")
+  (goto-char (point-min))
+  (message "Copilot: generating... do not move point until it lands")
   (copilot-chat-insert-commit-message))
 
 (use-package magit
