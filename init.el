@@ -26,6 +26,13 @@
 
 (add-to-list 'load-path "~/.emacs.private.d")
 
+;; ~/.local/bin is only added to PATH by login shells (~/.profile); make sure
+;; tools installed there (e.g. copilot-language-server) are always found.
+(let ((dir (expand-file-name "~/.local/bin")))
+  (when (and (file-directory-p dir) (not (member dir exec-path)))
+    (add-to-list 'exec-path dir)
+    (setenv "PATH" (concat dir path-separator (getenv "PATH")))))
+
 ;(setenv "PATH" (concat "c:/msys64/mingw64/bin;c:/msys64/usr/bin;" (getenv "PATH")))
 
 ;---- 0. checking environment ----
@@ -74,31 +81,32 @@
 ;;
 
 ; determine the default width and height of the frame from the screen resolution
-(let (my-width my-height)
-  (if (featurep 'w32) ; NTEmacs
+(when (display-graphic-p)
+  (let (my-width my-height)
+    (if (featurep 'w32) ; NTEmacs
+        (cond ((and (>= (x-display-pixel-width) 2560) (>= (x-display-pixel-height) 1440))
+               (setq my-width 316)
+               (setq my-height 75))
+              ((and (eq (x-display-pixel-width) 1680) (eq (x-display-pixel-height) 1050))
+               (setq my-width 205)
+               (setq my-height 54))
+              (t
+               (setq my-width 165)
+               (setq my-height 57))
+              )
       (cond ((and (>= (x-display-pixel-width) 2560) (>= (x-display-pixel-height) 1440))
-             (setq my-width 316)
-             (setq my-height 75))
+             (setq my-width 210)
+             (setq my-height 56))
             ((and (eq (x-display-pixel-width) 1680) (eq (x-display-pixel-height) 1050))
-             (setq my-width 205)
-             (setq my-height 54))
+             (setq my-width 210)
+             (setq my-height 56))
             (t
-             (setq my-width 165)
-             (setq my-height 57))
-            )
-    (cond ((and (>= (x-display-pixel-width) 2560) (>= (x-display-pixel-height) 1440))
-           (setq my-width 210)
-           (setq my-height 56))
-          ((and (eq (x-display-pixel-width) 1680) (eq (x-display-pixel-height) 1050))
-           (setq my-width 210)
-           (setq my-height 56))
-          (t
-           (setq my-width 210)
-           (setq my-height 56))
-          ))
+             (setq my-width 210)
+             (setq my-height 56))
+            ))
 
-  (setq default-frame-alist
-        (append `((width . ,my-width) (height . ,my-height)) default-frame-alist)))
+    (setq default-frame-alist
+          (append `((width . ,my-width) (height . ,my-height)) default-frame-alist))))
 
 ; Fixed a bug that the size of the initial display frame was not set to the default-frame-alist setting size. (NTEmacs23.2)
 (add-hook 'window-setup-hook
@@ -170,6 +178,13 @@
   #'(lambda (arg) (interactive "p") (other-window (- arg)))) ;move between divided windows (negative direction))
 
 (define-key global-map [C-S-tab] 'other-frame) ;(custom)
+
+;; Kitty keyboard protocol so chords like C-; / C-: reach `emacs -nw'
+(use-package kkp
+  :ensure t
+  :config
+  (global-kkp-mode +1))
+
 (define-key global-map [C-tab] 'other-frame) ;(custom)
 
 (define-key global-map [C-backspace] 'backward-kill-word) ; (custom)
